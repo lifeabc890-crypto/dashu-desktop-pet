@@ -1,4 +1,5 @@
 # 大鼠 v1.0 文件校验值（SHA-256）
-# 核对：certutil -hashfile 大鼠.exe SHA256    或    sha256sum 大鼠.exe
-4c5a0b005d821a7e11b778c5d96b273d88b45f3c017a4ab63cdd98e13c5e5713  大鼠.exe
-0dd16d7a791543194e2797d90f9ada4b647e40829550307cff8dce9ee386c015  大鼠源码.zip
+# 文件名 = Release 下载到的文件名；下载后把 dashu.exe 改名成 大鼠.exe 再放桌面
+# 核对：certutil -hashfile dashu.exe SHA256    或    sha256sum dashu.exe
+4c5a0b005d821a7e11b778c5d96b273d88b45f3c017a4ab63cdd98e13c5e5713  dashu.exe
+0dd16d7a791543194e2797d90f9ada4b647e40829550307cff8dce9ee386c015  dashu-source.zip
