@@ -10,12 +10,13 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| **`大鼠.exe`** | 桌宠本体，单文件约 76 MB，双击即用，不用装 Python 或别的东西 |
-| `大鼠源码.zip` | 想改台词、改时间、换城市、自己二次折腾用的源码包（约 55 MB，不需要可不下载） |
+| **`dashu.exe`** | 桌宠本体，单文件约 76 MB，双击即用，不用装 Python 或别的东西 |
+| `dashu-source.zip` | 想改台词、改时间、换城市、自己二次折腾用的源码包（约 55 MB，不需要可不下载） |
 
 - 系统要求：Windows 10 / 11（64 位）
 - 下载后双击就能运行，第一次启动可能要等 3～5 秒
-- **建议把 `大鼠.exe` 放在桌面、文件名不要改**：告别守护只认桌面上的「大鼠.exe」，改名或换文件夹也能正常用，只是没有挽留窗
+- **下载后把 `dashu.exe` 改名为 `大鼠.exe`，放到桌面**：告别守护只认桌面上的「大鼠.exe」，不改名或放别的文件夹也能正常用，只是没有挽留窗
+- 附件名用英文是因为 GitHub 的 Release 不支持中文文件名（会被自动改成 `default.exe`），改个名功能完全一样，校验值也不变
 
 ### 文件校验值（SHA-256）
 
@@ -23,13 +24,13 @@
 
 | 文件 | SHA-256 |
 | --- | --- |
-| `大鼠.exe` | `4c5a0b005d821a7e11b778c5d96b273d88b45f3c017a4ab63cdd98e13c5e5713` |
-| `大鼠源码.zip` | `0dd16d7a791543194e2797d90f9ada4b647e40829550307cff8dce9ee386c015` |
+| `dashu.exe` | `4c5a0b005d821a7e11b778c5d96b273d88b45f3c017a4ab63cdd98e13c5e5713` |
+| `dashu-source.zip` | `0dd16d7a791543194e2797d90f9ada4b647e40829550307cff8dce9ee386c015` |
 
 Windows 上核对方法：按 `Win + R` 输入 `cmd` 回车，执行
 
 ```bat
-certutil -hashfile 大鼠.exe SHA256
+certutil -hashfile dashu.exe SHA256
 ```
 
 输出的那串字符和上表一致就是原版。
@@ -87,7 +88,7 @@ certutil -hashfile 大鼠.exe SHA256
 任务管理器里看看是不是已经有一个大鼠在跑了，退出再开。
 
 **想改台词 / 时间 / 城市？**  
-下载 Releases 里的 `大鼠源码.zip`，解压后用记事本改 `dialogues.txt` 或 `config.json` 即可，全部说明在压缩包的 `使用说明.txt` 里。
+下载 Releases 里的 `dashu-source.zip`，解压后用记事本改 `dialogues.txt` 或 `config.json` 即可，全部说明在压缩包的 `使用说明.txt` 里。
 
 ## 许可
 
