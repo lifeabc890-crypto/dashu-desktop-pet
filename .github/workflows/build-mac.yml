@@ -1,0 +1,416 @@
+name: 构建 macOS 安装包
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: 下载现有 Release 里的源码包
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download v1.0 --repo "$GITHUB_REPOSITORY" --pattern 'dashu-source.zip' --dir .
+          unzip -q dashu-source.zip
+          mv "大鼠源码" src
+          ls -la src | head
+
+      - name: 安装依赖
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install pillow psutil pyinstaller pystray pyobjc-framework-Cocoa
+          python3 -c "import tkinter, PIL, psutil, PyInstaller, pystray, AppKit; print('deps ok')"
+
+      - name: 适配 macOS（字体/透明/告别守护/自启/前台检测/截图）
+        working-directory: src
+        run: |
+          python3 - <<'PY'
+          # -*- coding: utf-8 -*-
+          """把 Windows 版 pet.py 转成 macOS 版。
+
+          本地重建源码包、GitHub Actions 云端打包共用这一份逻辑。
+          用法：python3 mac_patch.py       （在当前目录修改 pet.py）
+          """
+          import io
+          import os
+          import sys
+
+          P = "pet.py"
+          s = io.open(P, encoding="utf-8").read()
+
+
+          def rep(old, new, label):
+              global s
+              if old not in s:
+                  raise SystemExit("PATCH FAILED [%s]：没找到要替换的原文" % label)
+              s = s.replace(old, new, 1)
+
+
+          def rep_all(old, new, label):
+              global s
+              if old not in s:
+                  raise SystemExit("PATCH FAILED [%s]" % label)
+              s = s.replace(old, new)
+
+
+          def insert_after(marker, block, label):
+              global s
+              if marker not in s:
+                  raise SystemExit("MARKER MISSING [%s]" % label)
+              s = s.replace(marker, marker + "\n" + block, 1)
+
+
+          # ---------------------------------------------------------------- 字体
+          rep('IS_MAC = sys.platform == "darwin"',
+              'IS_MAC = sys.platform == "darwin"\nUI_FONT = "PingFang SC" if IS_MAC else "Microsoft YaHei UI"',
+              "font-def")
+          rep_all('"Microsoft YaHei UI"', "UI_FONT", "font-usage")
+          rep('UI_FONT = "PingFang SC" if IS_MAC else UI_FONT',
+              'UI_FONT = "PingFang SC" if IS_MAC else "Microsoft YaHei UI"', "font-def-fix")
+
+          # ---------------------------------------------------------------- Mac 身份
+          # PyInstaller 的 sys.executable 是 .../DaShu.app/Contents/MacOS/DaShu，
+          # 原逻辑会把身份判成 RatPetDaShu，桌面守护也就找不到目标。
+          rep('def _app_identity():\n    """按 exe 文件名区分桌宠身份',
+              'def _app_identity():\n'
+              '    # macOS 打包后只有一只 DaShu.app，数据沿用 RatPet 目录。\n'
+              '    if IS_MAC and getattr(sys, "frozen", False):\n'
+              '        return "RatPet", "DaShu.app"\n'
+              '    """按 exe 文件名区分桌宠身份',
+              "identity")
+
+          # ---------------------------------------------------------------- 公共辅助
+          insert_after('CHROMA = "#ff00ff"', '''
+          def _mac_copy_any(src, dst):
+              """Mac 的 app 是目录，备份/恢复要 copytree。"""
+              if IS_MAC and os.path.isdir(src):
+                  if os.path.exists(dst):
+                      shutil.rmtree(dst, ignore_errors=True)
+                  shutil.copytree(src, dst, symlinks=True)
+              else:
+                  shutil.copy2(src, dst)
+
+
+          def _mac_remove_any(path):
+              """删目录或文件，告别时清备份用。"""
+              try:
+                  if os.path.isdir(path) and not os.path.islink(path):
+                      shutil.rmtree(path, ignore_errors=True)
+                  elif os.path.exists(path):
+                      os.remove(path)
+              except Exception:
+                  pass
+
+
+          def _mac_transparent(win):
+              """Mac：通过 AppKit 把 NSWindow 背景清成全透明并关掉 opaque。
+
+              Tk 在 macOS 上没有 -transparentcolor；-transparent True 会把内容也一起
+              隐掉，所以改用原生 NSWindow。拿不到指针时退回 -alpha，宁可底不透明，
+              也不能让大鼠从屏幕上消失。
+              """
+              try:
+                  win.configure(bg=CHROMA)
+              except Exception:
+                  pass
+              try:
+                  import objc
+                  from ctypes import c_void_p
+                  from AppKit import NSColor
+                  raw = win.winfo_id()
+                  try:
+                      n = int(str(raw), 0) if isinstance(raw, str) else int(raw)
+                  except Exception:
+                      n = int(raw)
+                  candidates = [n]
+                  if n < 0:
+                      candidates.append(n & ((1 << 64) - 1))
+                      candidates.append(n & 0xFFFFFFFF)
+                  ns = None
+                  for num in candidates:
+                      for wrap in (lambda v: objc.objc_object(c_void_p=c_void_p(v)),
+                                   lambda v: objc.Object(c_void_p(v))):
+                          try:
+                              view = wrap(num)
+                              got = view.window()
+                              if got is not None:
+                                  ns = got
+                                  break
+                          except Exception:
+                              continue
+                      if ns is not None:
+                          break
+                  if ns is None:
+                      raise RuntimeError("NSWindow not found")
+                  ns.setBackgroundColor_(NSColor.clearColor())
+                  ns.setOpaque_(False)
+                  ns.setHasShadow_(False)
+                  ns.setAlphaValue_(1.0)
+                  try:
+                      setattr(win, "_mac_alpha_retry", 0)
+                  except Exception:
+                      pass
+                  return True
+              except Exception:
+                  # 窗口还没真正建好时拿不到 NSWindow，延后重试几次，避免永久带着色键底
+                  try:
+                      tries = getattr(win, "_mac_alpha_retry", 0)
+                      if tries < 3:
+                          setattr(win, "_mac_alpha_retry", tries + 1)
+                          win.after(220, lambda: _mac_transparent(win))
+                          return False
+                  except Exception:
+                      pass
+                  try:
+                      win.attributes("-alpha", 0.98)
+                  except Exception:
+                      pass
+                  return False
+          ''', "mac-helpers")
+
+          # ---------------------------------------------------------------- 透明调用点
+          lines = s.splitlines()
+          count = 0
+          for i in range(len(lines) - 2, -1, -1):
+              if lines[i].strip() != "if IS_WIN:":
+                  continue
+              if 'attributes("-transparentcolor", CHROMA)' not in lines[i + 1]:
+                  continue
+              if lines[i + 2].strip().startswith("elif IS_MAC"):
+                  continue
+              ind = lines[i][:len(lines[i]) - len(lines[i].lstrip())]
+              var = lines[i + 1].strip().split(".attributes")[0]
+              lines[i + 2:i + 2] = [ind + "elif IS_MAC:", ind + "    _mac_transparent(" + var + ")"]
+              count += 1
+          s = "\n".join(lines) + "\n"
+          if count < 10:
+              raise SystemExit("PATCH FAILED [transparent-sites]：只补到 %d 处" % count)
+
+          rep('''        elif IS_MAC:
+                      try:
+                          window.configure(bg="systemTransparent")
+                          window.attributes("-transparent", True)
+                      except tk.TclError:
+                          pass  # 老版本 tk 不支持则保持不透明底''',
+              '''        elif IS_MAC:
+                      _mac_transparent(window)''', "make-transparent")
+
+          # ---------------------------------------------------------------- 空闲检测
+          rep('''def win_idle_seconds():
+              """距上次键盘鼠标输入的秒数（摸鱼检测用）。取不到返回 None。"""
+              if not IS_WIN:
+                  return None''',
+              '''def win_idle_seconds():
+              """距上次键盘鼠标输入的秒数（摸鱼检测用）。取不到返回 None。"""
+              if IS_MAC:
+                  try:
+                      out = subprocess.check_output(["ioreg", "-c", "IOHIDSystem"],
+                                                    text=True, timeout=2)
+                      for line in out.splitlines():
+                          if "HIDIdleTime" in line:
+                              return max(0.0, float(line.split()[-1]) / 1e9)
+                  except Exception:
+                      pass
+                  return None
+              if not IS_WIN:
+                  return None''', "idle")
+
+          # ---------------------------------------------------------------- 前台应用名
+          rep('''def win_foreground_title():
+              """当前前台窗口标题（摸鱼检测判定用，只读标题文本，不截屏）。取不到返回 ""。"""
+              if not IS_WIN:
+                  return ""''',
+              '''def win_foreground_title():
+              """前台标题：Windows 读窗口标题，Mac 读前台应用名（不需要辅助功能权限）。"""
+              if IS_MAC:
+                  try:
+                      from AppKit import NSWorkspace
+                      app = NSWorkspace.sharedWorkspace().frontmostApplication()
+                      return (app.localizedName() or "") if app is not None else ""
+                  except Exception:
+                      try:
+                          out = subprocess.check_output(
+                              ["osascript", "-e",
+                               'tell application "System Events" to get name of '
+                               'first application process whose frontmost is true'],
+                              text=True, timeout=2)
+                          return out.strip()
+                      except Exception:
+                          return ""
+              if not IS_WIN:
+                  return ""''', "foreground")
+
+          # ---------------------------------------------------------------- 开机自启
+          rep('''def set_autostart(enable):
+              """开机自启（Windows 写注册表 Run 项；Mac 在说明里教用户手动设置）。"""
+              if not IS_WIN:
+                  return False, "Mac 请在 系统设置→通用→登录项 里手动添加本程序"''',
+              '''def set_autostart(enable):
+              """开机自启：Windows 写注册表 Run；Mac 写 launchd LaunchAgents。"""
+              if IS_MAC:
+                  label = "com.dashu.pet" if AUTOSTART_VALUE == "DesktopPet" \\
+                      else "com.dashu.pet." + AUTOSTART_VALUE
+                  plist = os.path.join(os.path.expanduser("~"), "Library",
+                                       "LaunchAgents", label + ".plist")
+                  try:
+                      uid = "gui/%d" % os.getuid()
+                      subprocess.run(["launchctl", "bootout", uid, plist],
+                                     capture_output=True, timeout=4)
+                      if enable:
+                          if not getattr(sys, "frozen", False):
+                              return False, "源码运行不支持一键自启，请打包成 DaShu.app"
+                          from xml.sax.saxutils import escape
+                          target = escape(os.path.abspath(sys.executable))
+                          xml = (\'<?xml version="1.0" encoding="UTF-8"?>\\n\'
+                                 \'<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" \'
+                                 \'"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\\n\'
+                                 \'<plist version="1.0"><dict>\'
+                                 \'<key>Label</key><string>\' + label + \'</string>\'
+                                 \'<key>ProgramArguments</key><array><string>\' + target + \'</string></array>\'
+                                 \'<key>RunAtLoad</key><true/>\'
+                                 \'</dict></plist>\\n\')
+                          os.makedirs(os.path.dirname(plist), exist_ok=True)
+                          io.open(plist, "w", encoding="utf-8").write(xml)
+                          r = subprocess.run(["launchctl", "bootstrap", uid, plist],
+                                             capture_output=True, text=True, timeout=4)
+                          if r.returncode != 0 and "already loaded" not in (r.stderr or ""):
+                              return False, (r.stderr or "launchctl 未接受").strip()[:160]
+                          return True, ""
+                      if os.path.exists(plist):
+                          os.remove(plist)
+                      return True, ""
+                  except Exception as e:
+                      return False, str(e)''', "autostart")
+
+          # ---------------------------------------------------------------- 回收站
+          rep('''    if not IS_WIN:
+                  try:
+                      os.remove(path)
+                  except Exception:
+                      pass
+                  return''',
+              '''    if IS_MAC:
+                  trash = os.path.join(os.path.expanduser("~"), ".Trash")
+                  name = os.path.basename(os.path.normpath(path))
+                  dest = os.path.join(trash, name)
+                  if os.path.exists(dest):
+                      dest = os.path.join(trash, name + "." + datetime.now().strftime("%H%M%S"))
+                  try:
+                      os.makedirs(trash, exist_ok=True)
+                      shutil.move(path, dest)
+                  except Exception:
+                      _mac_remove_any(path)
+                  return
+              if not IS_WIN:
+                  try:
+                      os.remove(path)
+                  except Exception:
+                      pass
+                  return''', "trash")
+
+          # ---------------------------------------------------------------- 备份 / 恢复
+          rep_all("shutil.copy2(src, tmp)", "_mac_copy_any(src, tmp)", "copy-any")
+          rep('''            if os.path.exists(FAREWELL_BACKUP_EXE):
+                          os.remove(FAREWELL_BACKUP_EXE)''',
+              '''            if os.path.exists(FAREWELL_BACKUP_EXE):
+                          _mac_remove_any(FAREWELL_BACKUP_EXE)''', "backup-clean")
+
+          rep('''    def _fx_path(self):
+                  """要守护的桌面文件：<桌面>/大鼠.exe。"""
+                  return os.path.join(_desktop_dir(), FAREWELL_NAME)''',
+              '''    def _fx_path(self):
+                  """Mac 守护 app 包本体（放桌面/应用程序都能拦）；Windows 守护桌面 exe。"""
+                  if IS_MAC:
+                      p = getattr(self, "_mac_app_path", None)
+                      if p:
+                          return p
+                      try:
+                          cur = os.path.abspath(sys.executable)
+                          while cur and cur != os.path.dirname(cur):
+                              if cur.endswith(".app"):
+                                  self._mac_app_path = cur
+                                  return cur
+                              cur = os.path.dirname(cur)
+                      except Exception:
+                          pass
+                  return os.path.join(_desktop_dir(), FAREWELL_NAME)''', "fx-path")
+
+          rep('''    def _fx_restore_exe(self):
+                  """把桌面「大鼠.exe」放回去：优先用托底备份，其次用正在运行的守护副本。"""
+                  p = self._fx_path()''',
+              '''    def _fx_restore_exe(self):
+                  """把大鼠放回去：Mac 优先从废纸篓原样移回。"""
+                  p = self._fx_path()
+                  if IS_MAC:
+                      trash = os.path.join(os.path.expanduser("~"), ".Trash")
+                      cand = os.path.join(trash, os.path.basename(p))
+                      if os.path.exists(cand):
+                          try:
+                              if os.path.exists(p):
+                                  _mac_remove_any(p)
+                              shutil.move(cand, p)
+                              return True
+                          except Exception:
+                              pass''', "fx-restore")
+
+          # ---------------------------------------------------------------- 截图
+          rep('''            from PIL import ImageGrab
+                      os.makedirs(DATA_DIR, exist_ok=True)
+                      path = os.path.join(DATA_DIR,
+                                          "截图_%s.png" % datetime.now().strftime("%H%M%S"))
+                      ImageGrab.grab().save(path)''',
+              '''            os.makedirs(DATA_DIR, exist_ok=True)
+                      path = os.path.join(DATA_DIR,
+                                          "截图_%s.png" % datetime.now().strftime("%H%M%S"))
+                      if IS_MAC:
+                          subprocess.run(["screencapture", "-x", "-t", "png", path], check=True)
+                      else:
+                          from PIL import ImageGrab
+                          ImageGrab.grab().save(path)''', "screenshot")
+
+          compile(s, P, "exec")
+          io.open(P, "w", encoding="utf-8", newline="\n").write(s)
+          print("mac patch ok: transparent sites=%d, bytes=%d" % (count, len(s)))
+          PY
+
+      - name: 打包成 macOS App
+        working-directory: src
+        run: |
+          python3 -m PyInstaller --noconfirm --clean --windowed --name DaShu \
+            --hidden-import pystray --hidden-import pystray._darwin \
+            --hidden-import AppKit --hidden-import Foundation --hidden-import objc \
+            --add-data "assets:assets" \
+            --add-data "dialogues.txt:." \
+            --add-data "config.json:." pet.py
+          ls -la dist
+
+      - name: 生成 DMG 安装包
+        run: |
+          mkdir -p pkg
+          cp -R src/dist/DaShu.app pkg/
+          ln -s /Applications pkg/Applications
+          hdiutil create -volname "DaShu" -srcfolder pkg -ov -format UDZO "dashu-mac-${{ matrix.arch }}.dmg"
+          shasum -a 256 "dashu-mac-${{ matrix.arch }}.dmg" > "dashu-mac-${{ matrix.arch }}.sha256"
+          ls -lh dashu-mac-${{ matrix.arch }}.*
+
+      - name: 上传安装包到 Release v1.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload v1.0 \
+            "dashu-mac-${{ matrix.arch }}.dmg" \
+            "dashu-mac-${{ matrix.arch }}.sha256" \
+            --clobber --repo "$GITHUB_REPOSITORY"
