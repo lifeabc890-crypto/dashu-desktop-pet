@@ -49,11 +49,16 @@ jobs:
           mv "$SRC_DIR" src
           ls -la src | head
 
+      - name: 准备 Python（避开 Homebrew 的 PEP 668 限制）
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: 安装依赖
         run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install pillow psutil pyinstaller pyobjc-framework-Cocoa
-          python3 -c "import tkinter, PIL, psutil, PyInstaller, AppKit; print('deps ok')"
+          python -m pip install --upgrade pip
+          python -m pip install pillow psutil pyinstaller pyobjc-framework-Cocoa
+          python -c "import tkinter, PIL, psutil, PyInstaller, AppKit; print('deps ok')"
 
       - name: 适配 macOS（字体/透明/告别守护/自启/前台检测/截图）
         working-directory: src
@@ -410,7 +415,7 @@ jobs:
       - name: 打包成 macOS App
         working-directory: src
         run: |
-          python3 -m PyInstaller --noconfirm --clean --windowed --name DaShu \
+          python -m PyInstaller --noconfirm --clean --windowed --name DaShu \
             --hidden-import AppKit --hidden-import Foundation --hidden-import objc \
             --add-data "assets:assets" \
             --add-data "dialogues.txt:." \
