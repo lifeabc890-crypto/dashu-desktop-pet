@@ -20,9 +20,28 @@ jobs:
 
     steps:
       - name: 下载现有 Release 里的源码包
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -fL --retry 3 -o dashu-source.zip \
-            "https://github.com/lifeabc890-crypto/dashu-desktop-pet/releases/download/v1.0/dashu-source.zip"
+          set -x
+          # 方式1：GitHub CLI（runner 自带，带令牌，最可靠）
+          gh release download v1.0 --repo "$GITHUB_REPOSITORY" \
+            --pattern 'dashu-source.zip' --dir . --clobber || true
+          # 方式2：带令牌的 API 直下（公开直链在云端常被 403）
+          if [ ! -s dashu-source.zip ]; then
+            ASSET_ID=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/v1.0" \
+              | python3 -c "import sys,json; d=json.load(sys.stdin); print([a['id'] for a in d['assets'] if a['name']=='dashu-source.zip'][0])")
+            curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/octet-stream" -o dashu-source.zip \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" || true
+          fi
+          # 方式3：公开直链兜底
+          if [ ! -s dashu-source.zip ]; then
+            curl -fL --retry 3 -o dashu-source.zip \
+              "https://github.com/lifeabc890-crypto/dashu-desktop-pet/releases/download/v1.0/dashu-source.zip"
+          fi
+          ls -lh dashu-source.zip
           unzip -q dashu-source.zip -d unzipped
           SRC_DIR=$(python3 -c "import os; d=[os.path.join('unzipped',x) for x in os.listdir('unzipped') if os.path.isdir(os.path.join('unzipped',x))]; print(d[0] if d else '')")
           if [ -z "$SRC_DIR" ]; then echo "解压后没找到源码目录"; ls -la unzipped; exit 1; fi
