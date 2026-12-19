@@ -42,7 +42,8 @@ jobs:
               "https://github.com/lifeabc890-crypto/dashu-desktop-pet/releases/download/v1.0/dashu-source.zip"
           fi
           ls -lh dashu-source.zip
-          unzip -q dashu-source.zip -d unzipped
+          # macOS 自带 unzip 无法处理中文目录名（大鼠源码），改用 Python 解压
+          python3 -c "import zipfile; zipfile.ZipFile('dashu-source.zip').extractall('unzipped')"
           SRC_DIR=$(python3 -c "import os; d=[os.path.join('unzipped',x) for x in os.listdir('unzipped') if os.path.isdir(os.path.join('unzipped',x))]; print(d[0] if d else '')")
           if [ -z "$SRC_DIR" ]; then echo "解压后没找到源码目录"; ls -la unzipped; exit 1; fi
           mv "$SRC_DIR" src
