@@ -32,8 +32,8 @@ jobs:
       - name: 安装依赖
         run: |
           python3 -m pip install --upgrade pip
-          python3 -m pip install pillow psutil pyinstaller pystray pyobjc-framework-Cocoa
-          python3 -c "import tkinter, PIL, psutil, PyInstaller, pystray, AppKit; print('deps ok')"
+          python3 -m pip install pillow psutil pyinstaller pyobjc-framework-Cocoa
+          python3 -c "import tkinter, PIL, psutil, PyInstaller, AppKit; print('deps ok')"
 
       - name: 适配 macOS（字体/透明/告别守护/自启/前台检测/截图）
         working-directory: src
@@ -391,7 +391,6 @@ jobs:
         working-directory: src
         run: |
           python3 -m PyInstaller --noconfirm --clean --windowed --name DaShu \
-            --hidden-import pystray --hidden-import pystray._darwin \
             --hidden-import AppKit --hidden-import Foundation --hidden-import objc \
             --add-data "assets:assets" \
             --add-data "dialogues.txt:." \
