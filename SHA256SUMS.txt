@@ -1,5 +1,8 @@
 # 大鼠 v1.0 文件校验值（SHA-256）
-# 文件名 = Release 下载到的文件名；下载后把 dashu.exe 改名成 大鼠.exe 再放桌面
-# 核对：certutil -hashfile dashu.exe SHA256    或    sha256sum dashu.exe
+# Windows：下载 dashu.exe，改名成 大鼠.exe 放桌面
+# Mac：苹果芯片下 dashu-mac-arm64.dmg，Intel 芯片下 dashu-mac-x86_64.dmg
+# 核对：Windows 用 certutil -hashfile 文件名 SHA256；Mac 用 shasum -a 256 文件名
 4c5a0b005d821a7e11b778c5d96b273d88b45f3c017a4ab63cdd98e13c5e5713  dashu.exe
+06c5ee4feee45dfb37852eae6fcc282973ebbbe2acae5eca1ba16c1b9f23c13f  dashu-mac-arm64.dmg
+1fe6ee46f3cf517652ce72fc6ca2717e387b8e40d5994fd41ee26ee3e977b359  dashu-mac-x86_64.dmg
 0dd16d7a791543194e2797d90f9ada4b647e40829550307cff8dce9ee386c015  dashu-source.zip
