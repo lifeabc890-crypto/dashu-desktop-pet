@@ -110,13 +110,19 @@ jobs:
           # ---------------------------------------------------------------- Mac 身份
           # PyInstaller 的 sys.executable 是 .../DaShu.app/Contents/MacOS/DaShu，
           # 原逻辑会把身份判成 RatPetDaShu，桌面守护也就找不到目标。
-          rep('def _app_identity():\n    """按 exe 文件名区分桌宠身份',
-              'def _app_identity():\n'
-              '    # macOS 打包后只有一只 DaShu.app，数据沿用 RatPet 目录。\n'
-              '    if IS_MAC and getattr(sys, "frozen", False):\n'
-              '        return "RatPet", "DaShu.app"\n'
-              '    """按 exe 文件名区分桌宠身份',
-              "identity")
+          # 注意：Release 里的源码包可能是旧版（没有 _app_identity），此时跳过即可，
+          # 旧版本身是单身份设计，Mac 上不受影响。
+          if 'def _app_identity():' in s and '按 exe 文件名区分桌宠身份' in s:
+              rep('def _app_identity():\n    """按 exe 文件名区分桌宠身份',
+                  'def _app_identity():\n'
+                  '    # macOS 打包后只有一只 DaShu.app，数据沿用 RatPet 目录。\n'
+                  '    if IS_MAC and getattr(sys, "frozen", False):\n'
+                  '        return "RatPet", "DaShu.app"\n'
+                  '    """按 exe 文件名区分桌宠身份',
+                  "identity")
+              print("identity 补丁已打")
+          else:
+              print("identity 补丁跳过：源码为旧版，无 _app_identity（不影响打包）")
 
           # ---------------------------------------------------------------- 公共辅助
           insert_after('CHROMA = "#ff00ff"', '''
