@@ -3,6 +3,6 @@
 # Mac：苹果芯片下 dashu-mac-arm64.dmg，Intel 芯片下 dashu-mac-x86_64.dmg
 # 核对：Windows 用 certutil -hashfile 文件名 SHA256；Mac 用 shasum -a 256 文件名
 4c5a0b005d821a7e11b778c5d96b273d88b45f3c017a4ab63cdd98e13c5e5713  dashu.exe
-971e5f7cc57c71b75ad5a63acbbcc6f7857025f42e83c8881af2b3c6e21a6e85  dashu-mac-arm64.dmg
-f97d55cf42c9458cc40d48ad6d4cdf12cf73c03a67812a826139acbd56faeca9  dashu-mac-x86_64.dmg
+a266a54f577cbe31ed31e3dc837787e0cff6eb606f0250ce835a8046c13d0712  dashu-mac-arm64.dmg
+5d15f65038b470bb969a531e04a1609f77d403166197a4d824f4d817764b4575  dashu-mac-x86_64.dmg
 0dd16d7a791543194e2797d90f9ada4b647e40829550307cff8dce9ee386c015  dashu-source.zip
