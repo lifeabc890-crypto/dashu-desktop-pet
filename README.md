@@ -38,7 +38,7 @@
 | 文件 | SHA-256 |
 | --- | --- |
 | `dashu.exe` | `4c5a0b005d821a7e11b778c5d96b273d88b45f3c017a4ab63cdd98e13c5e5713` |
-| `dashu-mac-arm64.dmg` | `a266a54f577cbe31ed31e3dc837787e0cff6eb606f0250ce835a8046c13d0712` |
+| `dashu-mac-arm64.dmg` | `0f6bccacd3b905f1585a55a09c0f9923fc2be12fc6659b4f78e6b22da55aba9a` |
 | `dashu-mac-x86_64.dmg` | `5d15f65038b470bb969a531e04a1609f77d403166197a4d824f4d817764b4575` |
 | `dashu-source.zip` | `0dd16d7a791543194e2797d90f9ada4b647e40829550307cff8dce9ee386c015` |
 
