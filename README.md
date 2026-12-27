@@ -12,20 +12,18 @@
 
 **Mac 用户** → 下 `dashu-mac-arm64.dmg` 或 `dashu-mac-x86_64.dmg`（怎么选见下方）
 
-| 文件                         | 适用系统                        | 说明                              |
-| -------------------------- | --------------------------- | ------------------------------- |
-| **`dashu.exe`**            | Windows 10 / 11（64 位）       | 桌宠本体，单文件约 76 MB，双击即用，不用装 Python |
-| **`dashu-mac-arm64.dmg`**  | Mac · Apple 芯片（M1/M2/M3/M4） | Mac 安装包，约 84 MB                 |
-| **`dashu-mac-x86_64.dmg`** | Mac · Intel 芯片              | Mac 安装包，约 87 MB                 |
-| `dashu-source.zip`         | 想自己改的                       | 源码包（约 55 MB，不需要可不下载）            |
+| 文件 | 适用系统 | 说明 |
+| --- | --- | --- |
+| **`dashu.exe`** | Windows 10 / 11（64 位） | 桌宠本体，单文件约 76 MB，双击即用，不用装 Python |
+| **`dashu-mac-arm64.dmg`** | Mac · Apple 芯片（M1/M2/M3/M4） | Mac 安装包，约 81 MB |
+| **`dashu-mac-x86_64.dmg`** | Mac · Intel 芯片 | Mac 安装包，约 78 MB |
+| `dashu-source.zip` | 想自己改的 | 源码包（约 55 MB，不需要可不下载） |
 
 **Mac 上怎么选版本？** 点屏幕左上角苹果图标 →「关于本机」：
-
 - 「芯片」那一栏写着 **Apple M1 / M2 / M3 / M4** → 下 `dashu-mac-arm64.dmg`
 - 写着 **Intel** 开头（如 Intel Core i5）→ 下 `dashu-mac-x86_64.dmg`
 
 **Mac 安装方法**：双击 `.dmg` 打开，把里面的 `DaShu` 拖进「应用程序」文件夹，之后从「启动台」或「应用程序」里打开即可，不用装 Python。
-
 - 第一次打开若提示「无法打开，因为来自身份不明的开发者」：按住 `Control` 点图标 →「打开」，或到「系统设置 → 隐私与安全性」里点「仍要打开」。这是没买苹果签名证书的缘故，不是病毒。
 - Mac 版功能与 Windows 基本一致；菜单、透明、告别守护、开机自启都在右键菜单里。
 
@@ -37,12 +35,12 @@
 
 下载完可以核对一下，确认文件完整、没被改动（同一版本号下校验值不变）：
 
-| 文件                     | SHA-256                                                            |
-| ---------------------- | ------------------------------------------------------------------ |
-| `dashu.exe`            | `4c5a0b005d821a7e11b778c5d96b273d88b45f3c017a4ab63cdd98e13c5e5713` |
-| `dashu-mac-arm64.dmg`  | `06c5ee4feee45dfb37852eae6fcc282973ebbbe2acae5eca1ba16c1b9f23c13f` |
-| `dashu-mac-x86_64.dmg` | `1fe6ee46f3cf517652ce72fc6ca2717e387b8e40d5994fd41ee26ee3e977b359` |
-| `dashu-source.zip`     | `0dd16d7a791543194e2797d90f9ada4b647e40829550307cff8dce9ee386c015` |
+| 文件 | SHA-256 |
+| --- | --- |
+| `dashu.exe` | `4c5a0b005d821a7e11b778c5d96b273d88b45f3c017a4ab63cdd98e13c5e5713` |
+| `dashu-mac-arm64.dmg` | `971e5f7cc57c71b75ad5a63acbbcc6f7857025f42e83c8881af2b3c6e21a6e85` |
+| `dashu-mac-x86_64.dmg` | `f97d55cf42c9458cc40d48ad6d4cdf12cf73c03a67812a826139acbd56faeca9` |
+| `dashu-source.zip` | `0dd16d7a791543194e2797d90f9ada4b647e40829550307cff8dce9ee386c015` |
 
 Windows 核对方法：按 `Win + R` 输入 `cmd` 回车，执行
 
