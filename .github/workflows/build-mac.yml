@@ -57,8 +57,8 @@ jobs:
       - name: 安装依赖
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pillow psutil pyinstaller pyobjc-framework-Cocoa
-          python -c "import tkinter, PIL, psutil, PyInstaller, AppKit; print('deps ok')"
+          python -m pip install pillow psutil pyinstaller
+          python -c "import tkinter, PIL, psutil, PyInstaller; print('deps ok')"
 
       - name: 适配 macOS（字体/透明/告别守护/自启/前台检测/截图）
         working-directory: src
@@ -148,64 +148,17 @@ jobs:
 
 
           def _mac_transparent(win):
-              """Mac：通过 AppKit 把 NSWindow 背景清成全透明并关掉 opaque。
+              """Mac：用 Tk 原生 -transparent + systemTransparent 做透明底。
 
-              Tk 在 macOS 上没有 -transparentcolor；-transparent True 会把内容也一起
-              隐掉，所以改用原生 NSWindow。拿不到指针时退回 -alpha，宁可底不透明，
-              也不能让大鼠从屏幕上消失。
+              早期版本把 winfo_id() 强转成 PyObjC 的 NSView/NSWindow 对象，
+              在 macOS 15 上会触发 objc_msgSend 空指针崩溃（EXC_BAD_ACCESS）。
+              这里改为纯 Tk 属性，不加载 PyObjC；不支持时退回 -alpha。
               """
               try:
-                  win.configure(bg=CHROMA)
-              except Exception:
-                  pass
-              try:
-                  import objc
-                  from ctypes import c_void_p
-                  from AppKit import NSColor
-                  raw = win.winfo_id()
-                  try:
-                      n = int(str(raw), 0) if isinstance(raw, str) else int(raw)
-                  except Exception:
-                      n = int(raw)
-                  candidates = [n]
-                  if n < 0:
-                      candidates.append(n & ((1 << 64) - 1))
-                      candidates.append(n & 0xFFFFFFFF)
-                  ns = None
-                  for num in candidates:
-                      for wrap in (lambda v: objc.objc_object(c_void_p=c_void_p(v)),
-                                   lambda v: objc.Object(c_void_p(v))):
-                          try:
-                              view = wrap(num)
-                              got = view.window()
-                              if got is not None:
-                                  ns = got
-                                  break
-                          except Exception:
-                              continue
-                      if ns is not None:
-                          break
-                  if ns is None:
-                      raise RuntimeError("NSWindow not found")
-                  ns.setBackgroundColor_(NSColor.clearColor())
-                  ns.setOpaque_(False)
-                  ns.setHasShadow_(False)
-                  ns.setAlphaValue_(1.0)
-                  try:
-                      setattr(win, "_mac_alpha_retry", 0)
-                  except Exception:
-                      pass
+                  win.configure(bg="systemTransparent")
+                  win.attributes("-transparent", True)
                   return True
               except Exception:
-                  # 窗口还没真正建好时拿不到 NSWindow，延后重试几次，避免永久带着色键底
-                  try:
-                      tries = getattr(win, "_mac_alpha_retry", 0)
-                      if tries < 3:
-                          setattr(win, "_mac_alpha_retry", tries + 1)
-                          win.after(220, lambda: _mac_transparent(win))
-                          return False
-                  except Exception:
-                      pass
                   try:
                       win.attributes("-alpha", 0.98)
                   except Exception:
@@ -266,22 +219,17 @@ jobs:
               if not IS_WIN:
                   return ""''',
               '''def win_foreground_title():
-              """前台标题：Windows 读窗口标题，Mac 读前台应用名（不需要辅助功能权限）。"""
+              """前台标题：Windows 读窗口标题，Mac 读前台应用名（osascript，不依赖 PyObjC）。"""
               if IS_MAC:
                   try:
-                      from AppKit import NSWorkspace
-                      app = NSWorkspace.sharedWorkspace().frontmostApplication()
-                      return (app.localizedName() or "") if app is not None else ""
+                      out = subprocess.check_output(
+                          ["osascript", "-e",
+                           'tell application "System Events" to get name of '
+                           'first application process whose frontmost is true'],
+                          text=True, timeout=2)
+                      return out.strip()
                   except Exception:
-                      try:
-                          out = subprocess.check_output(
-                              ["osascript", "-e",
-                               'tell application "System Events" to get name of '
-                               'first application process whose frontmost is true'],
-                              text=True, timeout=2)
-                          return out.strip()
-                      except Exception:
-                          return ""
+                      return ""
               if not IS_WIN:
                   return ""''', "foreground")
 
@@ -422,7 +370,6 @@ jobs:
         working-directory: src
         run: |
           python -m PyInstaller --noconfirm --clean --windowed --name DaShu \
-            --hidden-import AppKit --hidden-import Foundation --hidden-import objc \
             --add-data "assets:assets" \
             --add-data "dialogues.txt:." \
             --add-data "config.json:." pet.py
