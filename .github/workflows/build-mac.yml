@@ -126,6 +126,11 @@ jobs:
 
           # ---------------------------------------------------------------- 公共辅助
           insert_after('CHROMA = "#ff00ff"', '''
+          # Mac 没有色键透明（-transparentcolor 只支持 Windows）：窗口/控件底色统一用系统透明色，
+          # 图片保留 alpha 通道；Windows 继续用品红 CHROMA。
+          TK_BG = "systemTransparent" if IS_MAC else CHROMA
+
+
           def _mac_copy_any(src, dst):
               """Mac 的 app 是目录，备份/恢复要 copytree。"""
               if IS_MAC and os.path.isdir(src):
@@ -155,7 +160,7 @@ jobs:
               这里改为纯 Tk 属性，不加载 PyObjC；不支持时退回 -alpha。
               """
               try:
-                  win.configure(bg="systemTransparent")
+                  win.configure(bg=TK_BG)
                   win.attributes("-transparent", True)
                   return True
               except Exception:
@@ -360,6 +365,52 @@ jobs:
                       else:
                           from PIL import ImageGrab
                           ImageGrab.grab().save(path)''', "screenshot")
+
+          # ---------------------------------------------------------------- Mac 透明底（无 PyObjC）
+          # 旧做法只改了顶层窗口底色，里面的 Label/Canvas 还是 CHROMA 品红，图片也是
+          # “品红底 RGB 图”，所以 Mac 上整块显示紫底。这里把两者都改掉：
+          #   · 所有 Tk 控件底色 bg=CHROMA → bg=TK_BG（Mac=systemTransparent，Windows 不变）
+          #   · Mac 的图片不再铺品红底，直接保留 alpha（RGBA）
+          rep('''def on_chroma(img):
+              """色键透明：alpha 拍平（半透明边跟品红混会泛紫），空白处刷成品红。"""
+              a = img.getchannel("A").point(lambda v: 255 if v >= 128 else 0)
+              bg = Image.new("RGBA", img.size, CHROMA)
+              bg.paste(img, (0, 0), a)
+              return bg.convert("RGB")''',
+              '''def on_chroma(img):
+              """色键透明：alpha 拍平（半透明边跟品红混会泛紫），空白处刷成品红。
+
+              Mac 不支持色键透明：直接返回带 alpha 的 RGBA 图，透明处露出桌面。
+              """
+              a = img.getchannel("A").point(lambda v: 255 if v >= 128 else 0)
+              if IS_MAC:
+                  out = img.copy()
+                  out.putalpha(a)
+                  return out
+              bg = Image.new("RGBA", img.size, CHROMA)
+              bg.paste(img, (0, 0), a)
+              return bg.convert("RGB")''', "on-chroma")
+
+          rep('''        img.putalpha(img.getchannel("A").point(ALPHA_LUT))
+                  bg = Image.new("RGBA", (cw, ch), CHROMA)
+                  bg.paste(img, (0, 0), img)
+                  self._tkimg = ImageTk.PhotoImage(bg.convert("RGB"))''',
+              '''        img.putalpha(img.getchannel("A").point(ALPHA_LUT))
+                  if IS_MAC:
+                      # Mac 无色键：透明画布 + RGBA 图，窗口/标签底是 systemTransparent
+                      bg = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+                      bg.paste(img, (0, 0), img)
+                      self._tkimg = ImageTk.PhotoImage(bg)
+                  else:
+                      bg = Image.new("RGBA", (cw, ch), CHROMA)
+                      bg.paste(img, (0, 0), img)
+                      self._tkimg = ImageTk.PhotoImage(bg.convert("RGB"))''', "pet-rgba")
+
+          n_bg = s.count("bg=CHROMA")
+          if n_bg < 20:
+              raise SystemExit("PATCH FAILED [tk-bg]：只找到 %d 处 bg=CHROMA" % n_bg)
+          s = s.replace("bg=CHROMA", "bg=TK_BG")
+          print("tk bg sites=%d" % n_bg)
 
           compile(s, P, "exec")
           io.open(P, "w", encoding="utf-8", newline="\n").write(s)
