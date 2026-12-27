@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | **`dashu.exe`** | Windows 10 / 11（64 位） | 桌宠本体，单文件约 76 MB，双击即用，不用装 Python |
 | **`dashu-mac-arm64.dmg`** | Mac · Apple 芯片（M1/M2/M3/M4） | Mac 安装包，约 81 MB |
-| **`dashu-mac-x86_64.dmg`** | Mac · Intel 芯片 | Mac 安装包，约 78 MB |
+| **`dashu-mac-x86_64.dmg`** | Mac · Intel 芯片 | Mac 安装包，约 84 MB |
 | `dashu-source.zip` | 想自己改的 | 源码包（约 55 MB，不需要可不下载） |
 
 **Mac 上怎么选版本？** 点屏幕左上角苹果图标 →「关于本机」：
@@ -38,8 +38,8 @@
 | 文件 | SHA-256 |
 | --- | --- |
 | `dashu.exe` | `4c5a0b005d821a7e11b778c5d96b273d88b45f3c017a4ab63cdd98e13c5e5713` |
-| `dashu-mac-arm64.dmg` | `971e5f7cc57c71b75ad5a63acbbcc6f7857025f42e83c8881af2b3c6e21a6e85` |
-| `dashu-mac-x86_64.dmg` | `f97d55cf42c9458cc40d48ad6d4cdf12cf73c03a67812a826139acbd56faeca9` |
+| `dashu-mac-arm64.dmg` | `a266a54f577cbe31ed31e3dc837787e0cff6eb606f0250ce835a8046c13d0712` |
+| `dashu-mac-x86_64.dmg` | `5d15f65038b470bb969a531e04a1609f77d403166197a4d824f4d817764b4575` |
 | `dashu-source.zip` | `0dd16d7a791543194e2797d90f9ada4b647e40829550307cff8dce9ee386c015` |
 
 Windows 核对方法：按 `Win + R` 输入 `cmd` 回车，执行
