@@ -25,7 +25,7 @@
 
 **Mac 安装方法**：双击 `.dmg` 打开，把里面的 `DaShu` 拖进「应用程序」文件夹，之后从「启动台」或「应用程序」里打开即可，不用装 Python。
 - 第一次打开若提示「无法打开，因为来自身份不明的开发者」：按住 `Control` 点图标 →「打开」，或到「系统设置 → 隐私与安全性」里点「仍要打开」。这是没买苹果签名证书的缘故，不是病毒。
-- Mac 版功能与 Windows 基本一致；菜单、透明、告别守护、开机自启都在右键菜单里。
+- Mac 版功能与 Windows 基本一致；菜单、告别守护、开机自启都在右键菜单里。受 macOS 对 Python Tk 透明窗口的限制，Mac 版带一块浅粉白卡片底（不是全透明悬浮），大鼠和气泡都能正常显示。
 
 **Windows 安装**：下载 `dashu.exe` 后双击运行，第一次启动可能要等 3～5 秒。**建议把 `dashu.exe` 改名为 `大鼠.exe` 并放到桌面**：告别守护只认桌面上的「大鼠.exe」，不改名也能用，只是没有挽留窗。
 
@@ -38,8 +38,8 @@
 | 文件 | SHA-256 |
 | --- | --- |
 | `dashu.exe` | `4c5a0b005d821a7e11b778c5d96b273d88b45f3c017a4ab63cdd98e13c5e5713` |
-| `dashu-mac-arm64.dmg` | `0f6bccacd3b905f1585a55a09c0f9923fc2be12fc6659b4f78e6b22da55aba9a` |
-| `dashu-mac-x86_64.dmg` | `5d15f65038b470bb969a531e04a1609f77d403166197a4d824f4d817764b4575` |
+| `dashu-mac-arm64.dmg` | `6edc09b0be2996adc96d97bc3cef58a6b00710ceba17a26397bb05d1c1e91a07` |
+| `dashu-mac-x86_64.dmg` | `e009fa524a0aaab38dd7ada63ecc494c345d99114c77795d2faab9b8e466a8cc` |
 | `dashu-source.zip` | `0dd16d7a791543194e2797d90f9ada4b647e40829550307cff8dce9ee386c015` |
 
 Windows 核对方法：按 `Win + R` 输入 `cmd` 回车，执行
